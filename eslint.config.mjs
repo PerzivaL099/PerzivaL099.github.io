@@ -5,7 +5,15 @@ import astro from 'eslint-plugin-astro';
 
 export default tseslint.config(
   {
-    ignores: ['dist/', '.astro/', 'node_modules/', 'playwright-report/', 'test-results/'],
+    ignores: [
+      'dist/',
+      '.astro/',
+      'node_modules/',
+      'playwright-report/',
+      'test-results/',
+      'knowledge/',
+      '.githooks/',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
