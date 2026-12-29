@@ -1,0 +1,41 @@
+---
+const year = new Date().getUTCFullYear();
+---
+
+<footer class="mt-16 border-t" style="border-color: var(--border-hairline);">
+  <div
+    class="mx-auto flex max-w-5xl flex-col items-start justify-between gap-4 px-5 py-8 text-sm sm:flex-row sm:items-center sm:px-6"
+    style="color: var(--text-tertiary);"
+  >
+    <p class="font-mono-meta text-xs">
+      © {year} Mario Estrada · Built with Astro 5 &amp; MDX
+    </p>
+
+    <div class="flex flex-wrap items-center gap-4 text-xs font-medium">
+      <a href="/rss.xml" class="transition-colors hover:underline" style="color: var(--text-secondary);">
+        RSS
+      </a>
+      <a
+        href="https://github.com/PerzivaL099"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:underline"
+        style="color: var(--text-secondary);"
+      >
+        GitHub
+      </a>
+      <a
+        href="https://github.com/PerzivaL099/PerzivaL099.github.io"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:underline"
+        style="color: var(--text-secondary);"
+      >
+        Source
+      </a>
+      <span class="hidden font-mono-meta sm:inline" style="color: var(--text-tertiary);">
+        Press <kbd class="rounded border px-1 py-0.5 text-[10px]" style="border-color: var(--border-hairline);">t</kbd> for theme
+      </span>
+    </div>
+  </div>
+</footer>

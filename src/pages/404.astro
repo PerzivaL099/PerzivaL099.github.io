@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page not found" description="The page you requested does not exist.">
+  <section class="mx-auto max-w-xl py-20 text-center">
+    <p class="font-mono-meta text-xs uppercase tracking-widest" style="color: var(--text-tertiary);">
+      Error 404
+    </p>
+    <h1 class="font-editorial mt-3 text-4xl font-semibold tracking-tight" style="color: var(--text-primary);">
+      Page not found
+    </h1>
+    <p class="mt-4 text-base" style="color: var(--text-secondary);">
+      That note or route may have moved, or does not exist yet in the notebook.
+    </p>
+    <div class="mt-8 flex items-center justify-center gap-3">
+      <a
+        href="/"
+        class="rounded-lg px-4 py-2 text-sm font-medium transition-opacity hover:opacity-90"
+        style="background-color: var(--text-primary); color: var(--bg-canvas);"
+      >
+        Back Home
+      </a>
+      <a
+        href="/writing"
+        class="rounded-lg border px-4 py-2 text-sm font-medium transition-colors"
+        style="border-color: var(--border-strong); color: var(--text-primary);"
+      >
+        Browse Writing
+      </a>
+    </div>
+  </section>
+</BaseLayout>
