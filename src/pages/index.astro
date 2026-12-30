@@ -1,17 +1,165 @@
 ---
-// Placeholder landing page replaced in Issue #4.
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EntryCard from '../components/EntryCard.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { estimateReadingTime, formatShortDate } from '../lib/format';
+import { fetchGitHubPortfolio } from '../lib/github';
+import { sortEntriesByDate } from '../lib/writing';
+
+const entries = sortEntriesByDate(await getCollection('writing', ({ data }) => !data.draft));
+const featuredEntries = entries.slice(0, 3);
+
+const portfolio = await fetchGitHubPortfolio();
+const selectedProjects = portfolio.featured.slice(0, 4);
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mario Estrada — Engineering Log &amp; Research Notebook</title>
-  </head>
-  <body>
-    <main>
-      <h1>Mario Estrada</h1>
-      <p>Engineering Log, Research Notebook &amp; Portfolio — bootstrapping.</p>
-    </main>
-  </body>
-</html>
+
+<BaseLayout
+  title="Mario Estrada — Engineering Log & Research Notebook"
+  description="Public study notes on foundational papers, build-in-public project logs, and a GitHub-linked software engineering portfolio."
+>
+  <!-- Hero -->
+  <section class="max-w-3xl pb-12 sm:pb-16">
+    <p class="font-mono-meta text-xs uppercase tracking-widest" style="color: var(--accent);">
+      PerzivaL099 · Engineering Log &amp; Research Notebook
+    </p>
+    <h1
+      class="font-editorial mt-3 text-4xl font-semibold leading-[1.1] tracking-tight sm:text-6xl"
+      style="color: var(--text-primary);"
+    >
+      Notes on building systems, reading papers, and shipping code.
+    </h1>
+    <p class="mt-5 max-w-2xl text-base leading-relaxed sm:text-lg" style="color: var(--text-secondary);">
+      I&rsquo;m <strong>Mario Estrada</strong>, a software engineer documenting what I build and
+      study in public&mdash;from first-principles breakdowns of papers like
+      <em>Attention Is All You Need</em> to architecture logs tied directly to my GitHub repositories.
+    </p>
+
+    <div class="mt-7 flex flex-wrap items-center gap-3">
+      <a
+        href="/writing"
+        class="inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-medium transition-opacity hover:opacity-90"
+        style="background-color: var(--text-primary); color: var(--bg-canvas);"
+      >
+        Explore Writing →
+      </a>
+      <a
+        href="/projects"
+        class="inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors"
+        style="border-color: var(--border-strong); color: var(--text-primary); background-color: var(--bg-surface);"
+      >
+        Browse Projects
+      </a>
+      <a
+        href={portfolio.profile.html_url}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-mono-meta inline-flex items-center gap-1 rounded-lg px-3 py-2.5 text-xs transition-colors hover:underline"
+        style="color: var(--text-secondary);"
+      >
+        github.com/{portfolio.profile.login} ↗
+      </a>
+    </div>
+  </section>
+
+  <!-- Compact Status Strip -->
+  <section
+    class="grid gap-4 rounded-xl border p-4 sm:grid-cols-3 sm:p-5"
+    style="background-color: var(--bg-subtle); border-color: var(--border-hairline);"
+    aria-label="Notebook overview"
+  >
+    <div>
+      <p class="font-mono-meta text-[10px] uppercase tracking-widest" style="color: var(--text-tertiary);">
+        Published Entries
+      </p>
+      <p class="font-editorial mt-1 text-2xl font-semibold" style="color: var(--text-primary);">
+        {entries.length}
+      </p>
+    </div>
+    <div>
+      <p class="font-mono-meta text-[10px] uppercase tracking-widest" style="color: var(--text-tertiary);">
+        Public GitHub Repos
+      </p>
+      <p class="font-editorial mt-1 text-2xl font-semibold" style="color: var(--text-primary);">
+        {portfolio.profile.public_repos}
+        <span class="font-mono-meta ml-1.5 text-[10px] font-normal uppercase" style="color: var(--text-tertiary);">
+          ({portfolio.source === 'live' ? 'live sync' : 'snapshot'} · {formatShortDate(new Date(portfolio.syncedAt))})
+        </span>
+      </p>
+    </div>
+    <div>
+      <p class="font-mono-meta text-[10px] uppercase tracking-widest" style="color: var(--text-tertiary);">
+        Reader Shortcuts
+      </p>
+      <p class="font-mono-meta mt-2 text-xs" style="color: var(--text-secondary);">
+        <kbd class="rounded border px-1.5 py-0.5 text-[11px]" style="border-color: var(--border-strong); background-color: var(--bg-surface);">t</kbd>
+        theme ·
+        <kbd class="rounded border px-1.5 py-0.5 text-[11px]" style="border-color: var(--border-strong); background-color: var(--bg-surface);">/</kbd>
+        search
+      </p>
+    </div>
+  </section>
+
+  <!-- Featured Writing -->
+  <section class="mt-14">
+    <div class="mb-6 flex items-end justify-between gap-4 border-b pb-3" style="border-color: var(--border-hairline);">
+      <div>
+        <p class="font-mono-meta text-[11px] uppercase tracking-widest" style="color: var(--accent);">
+          Notebook &amp; Logs
+        </p>
+        <h2 class="font-editorial mt-1 text-2xl font-semibold tracking-tight sm:text-3xl" style="color: var(--text-primary);">
+          Recent Writing
+        </h2>
+      </div>
+      <a
+        href="/writing"
+        class="font-mono-meta text-xs transition-colors hover:underline"
+        style="color: var(--text-secondary);"
+      >
+        View all ({entries.length}) →
+      </a>
+    </div>
+
+    <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {featuredEntries.map((entry) => (
+        <EntryCard
+          id={entry.id}
+          title={entry.data.title}
+          description={entry.data.description}
+          category={entry.data.category}
+          publishedAt={entry.data.publishedAt}
+          tags={entry.data.tags}
+          readingMinutes={estimateReadingTime(entry.body ?? '')}
+          featured={entry.data.featured}
+        />
+      ))}
+    </div>
+  </section>
+
+  <!-- Selected Projects -->
+  <section class="mt-16">
+    <div class="mb-6 flex items-end justify-between gap-4 border-b pb-3" style="border-color: var(--border-hairline);">
+      <div>
+        <p class="font-mono-meta text-[11px] uppercase tracking-widest" style="color: var(--accent-emerald);">
+          GitHub Portfolio
+        </p>
+        <h2 class="font-editorial mt-1 text-2xl font-semibold tracking-tight sm:text-3xl" style="color: var(--text-primary);">
+          Selected Projects
+        </h2>
+      </div>
+      <a
+        href="/projects"
+        class="font-mono-meta text-xs transition-colors hover:underline"
+        style="color: var(--text-secondary);"
+      >
+        All projects ({portfolio.repos.length}) →
+      </a>
+    </div>
+
+    <div class="grid gap-5 md:grid-cols-2">
+      {selectedProjects.map((project) => (
+        <ProjectCard project={project} variant="featured" />
+      ))}
+    </div>
+  </section>
+</BaseLayout>

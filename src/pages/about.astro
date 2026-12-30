@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="About"
+  description="About Mario Estrada (PerzivaL099) — software engineering principles, current studies, and technical reading shelf."
+>
+  <article class="max-w-3xl">
+    <header class="border-b pb-8" style="border-color: var(--border-hairline);">
+      <p class="font-mono-meta text-xs uppercase tracking-widest" style="color: var(--accent);">
+        About &amp; Now
+      </p>
+      <h1 class="font-editorial mt-2 text-4xl font-semibold tracking-tight sm:text-5xl" style="color: var(--text-primary);">
+        Mario Estrada
+      </h1>
+      <p class="mt-3 text-lg leading-relaxed" style="color: var(--text-secondary);">
+        Software engineer focused on reliable backend systems, applied AI/ML architecture, and
+        tools that make complex ideas easier to see and reason about.
+      </p>
+    </header>
+
+    <div class="prose-notebook mt-8">
+      <p>
+        I built this notebook as a public record of how I learn and build. Instead of letting
+        paper annotations, debugging lessons, and architecture trade-offs vanish into private
+        folders, I write them up here alongside the GitHub repositories they connect to.
+      </p>
+
+      <h2>What I&rsquo;m Focused On Now</h2>
+      <ul>
+        <li>
+          <strong>LLM &amp; Transformer internals:</strong> Working from foundational papers
+          (starting with <em>Attention Is All You Need</em>) up through KV caching, RoPE,
+          FlashAttention, and modern agentic runtimes.
+        </li>
+        <li>
+          <strong>Edge AI &amp; GraphRAG systems:</strong> Iterating on privacy-first local AI
+          tooling in <a href="https://github.com/PerzivaL099/Nexus-Learner" target="_blank" rel="noopener noreferrer">Nexus-Learner</a>
+          and knowledge-graph interfaces in <a href="https://github.com/PerzivaL099/NeuralMap" target="_blank" rel="noopener noreferrer">NeuralMap</a>.
+        </li>
+        <li>
+          <strong>Systems &amp; operational craft:</strong> Clean Architecture, deterministic
+          testing, CI/CD automation, and writing clear ADRs before committing to complex designs.
+        </li>
+      </ul>
+
+      <h2>Engineering Principles</h2>
+      <ol>
+        <li>
+          <strong>Understand before abstracting.</strong> First-principles mental models beat
+          memorized framework idioms.
+        </li>
+        <li>
+          <strong>Prefer radical simplicity.</strong> A static site with typed schemas and a
+          daily rebuild beats a fragile dynamic stack every time.
+        </li>
+        <li>
+          <strong>Document the <em>why</em>.</strong> Code shows what runs today; ADRs and
+          project logs preserve the constraints and trade-offs that shaped it.
+        </li>
+      </ol>
+
+      <h2>Reference Shelf</h2>
+      <ul>
+        <li><em>Designing Data-Intensive Applications</em> &mdash; Martin Kleppmann</li>
+        <li><em>A Philosophy of Software Design</em> &mdash; John Ousterhout</li>
+        <li><em>Release It!</em> &mdash; Michael T. Nygard</li>
+        <li><em>Site Reliability Engineering</em> &mdash; Google SRE Team</li>
+        <li><em>The Staff Engineer&rsquo;s Path</em> &mdash; Tanya Reilly</li>
+      </ul>
+
+      <h2>Elsewhere</h2>
+      <ul>
+        <li>
+          GitHub: <a href="https://github.com/PerzivaL099" target="_blank" rel="noopener noreferrer">github.com/PerzivaL099</a>
+        </li>
+        <li>
+          RSS Feed: <a href="/rss.xml">/rss.xml</a>
+        </li>
+      </ul>
+    </div>
+  </article>
+</BaseLayout>
