@@ -1,0 +1,51 @@
+---
+interface Props {
+  title: string;
+  authors: string;
+  year: number;
+  venue: string;
+  url: string;
+  takeaway?: string;
+}
+
+const { title, authors, year, venue, url, takeaway } = Astro.props;
+---
+
+<section
+  class="surface-card not-prose my-6 rounded-xl p-5"
+  aria-label="Paper metadata"
+>
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div class="space-y-1">
+      <p class="font-mono-meta text-[11px] uppercase tracking-widest" style="color: var(--accent);">
+        Paper Reference · {venue} {year}
+      </p>
+      <h2 class="font-editorial text-xl font-semibold leading-snug" style="color: var(--text-primary);">
+        {title}
+      </h2>
+      <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">
+        {authors}
+      </p>
+    </div>
+
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
+      style="border-color: var(--border-strong); color: var(--text-primary); background-color: var(--bg-subtle);"
+    >
+      Read Paper
+      <span aria-hidden="true">↗</span>
+    </a>
+  </div>
+
+  {takeaway && (
+    <p
+      class="mt-3 border-t pt-3 text-sm leading-relaxed"
+      style="border-color: var(--border-hairline); color: var(--text-secondary);"
+    >
+      <strong style="color: var(--text-primary);">TL;DR:</strong> {takeaway}
+    </p>
+  )}
+</section>

@@ -1,0 +1,297 @@
+---
+import { ATTENTION_HEADS, ATTENTION_TOKENS } from '../../lib/attention';
+
+const payload = JSON.stringify({
+  tokens: ATTENTION_TOKENS,
+  heads: ATTENTION_HEADS,
+});
+---
+
+<section
+  class="not-prose surface-card my-8 rounded-xl p-5 sm:p-6"
+  data-testid="attention-explorer"
+  aria-label="Interactive Scaled Dot-Product Attention Explorer"
+>
+  <div class="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-start sm:justify-between" style="border-color: var(--border-hairline);">
+    <div>
+      <p class="font-mono-meta text-[11px] font-medium uppercase tracking-widest" style="color: var(--accent);">
+        Interactive Widget · Self-Attention
+      </p>
+      <h3 class="font-editorial mt-1 text-xl font-semibold" style="color: var(--text-primary);">
+        Explore Scaled Dot-Product Attention
+      </h3>
+      <p class="mt-1 text-sm leading-relaxed" style="color: var(--text-secondary);" data-role="head-description">
+        {ATTENTION_HEADS[0].description}
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Attention heads">
+      {ATTENTION_HEADS.map((head, idx) => (
+        <button
+          type="button"
+          role="tab"
+          data-head-id={head.id}
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          class="attn-head-btn cursor-pointer rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors"
+          style={
+            idx === 0
+              ? 'background-color: var(--accent); border-color: var(--accent); color: #ffffff;'
+              : 'background-color: var(--bg-subtle); border-color: var(--border-hairline); color: var(--text-secondary);'
+          }
+        >
+          {head.label}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <!-- Scaling / Temperature Slider -->
+  <div class="mt-4 flex flex-col gap-2 rounded-lg border p-3.5 sm:flex-row sm:items-center sm:justify-between" style="background-color: var(--bg-subtle); border-color: var(--border-hairline);">
+    <label for="attention-scale-slider" class="flex flex-col gap-0.5 text-xs">
+      <span class="font-semibold" style="color: var(--text-primary);">
+        Scaling multiplier (<code class="font-mono-meta">s · √dₖ</code>)
+      </span>
+      <span style="color: var(--text-secondary);">
+        Drag left to simulate unscaled dot products (sharp saturation); drag right to soften.
+      </span>
+    </label>
+
+    <div class="flex items-center gap-3 sm:min-w-[260px]">
+      <input
+        id="attention-scale-slider"
+        data-testid="attention-scale-slider"
+        type="range"
+        min="0.25"
+        max="3.0"
+        step="0.05"
+        value="1.0"
+        class="h-1.5 flex-1 cursor-pointer accent-blue-600"
+      />
+      <div class="font-mono-meta flex shrink-0 flex-col items-end text-[11px] leading-tight">
+        <span style="color: var(--text-primary);">
+          div = <strong data-role="divisor-value">2.00</strong>
+        </span>
+        <span style="color: var(--text-secondary);">
+          H = <strong data-testid="attention-entropy">0.00</strong> bits
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Token Strip + SVG Attention Arcs -->
+  <div class="mt-5 overflow-x-auto pb-1">
+    <div class="min-w-[600px]">
+      <svg
+        data-role="attention-arcs"
+        viewBox="0 0 880 110"
+        class="h-[104px] w-full overflow-visible"
+        aria-hidden="true"
+      ></svg>
+
+      <div class="mt-1 grid grid-cols-11 gap-1.5" role="group" aria-label="Select query token">
+        {ATTENTION_TOKENS.map((token, idx) => (
+          <button
+            type="button"
+            data-token-index={idx}
+            aria-pressed={idx === ATTENTION_HEADS[0].defaultTokenIndex ? 'true' : 'false'}
+            class="attn-token-btn cursor-pointer rounded-md border px-1 py-2 text-center text-xs font-medium transition-all"
+            style="border-color: var(--border-hairline); background-color: var(--bg-surface); color: var(--text-primary);"
+          >
+            <span class="block truncate">{token}</span>
+            <span
+              class="font-mono-meta mt-0.5 block text-[10px]"
+              data-role="token-weight"
+              style="color: var(--text-tertiary);"
+            >
+              0.00
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Attended Summary -->
+  <div class="mt-5 grid gap-4 border-t pt-4 sm:grid-cols-2" style="border-color: var(--border-hairline);">
+    <div>
+      <p class="font-mono-meta text-[11px] uppercase tracking-wider" style="color: var(--text-tertiary);">
+        Active Query Token
+      </p>
+      <p class="mt-1 text-sm" style="color: var(--text-primary);">
+        <strong class="font-editorial text-lg" data-testid="attention-active-token">&ldquo;it&rdquo;</strong>
+        <span class="ml-2 text-xs" style="color: var(--text-secondary);">
+          attends strongest to
+          <strong data-testid="attention-top-key" style="color: var(--accent);">animal</strong>
+          (<span class="font-mono-meta" data-role="top-key-prob">0.00</span>)
+        </span>
+      </p>
+    </div>
+
+    <div class="space-y-1.5" data-role="top-bars" aria-live="polite"></div>
+  </div>
+
+  <script is:inline type="application/json" data-role="attention-data" set:html={payload}></script>
+</section>
+
+<script>
+  import { computeEntropy, scaledDotProductAttention, type AttentionHead } from '../../lib/attention';
+
+  interface AttentionPayload {
+    tokens: string[];
+    heads: AttentionHead[];
+  }
+
+  function initAttentionExplorers() {
+    const roots = document.querySelectorAll<HTMLElement>('[data-testid="attention-explorer"]');
+    roots.forEach((root) => {
+      if (root.dataset.initialized === 'true') return;
+      root.dataset.initialized = 'true';
+
+      const dataEl = root.querySelector<HTMLScriptElement>('script[data-role="attention-data"]');
+      if (!dataEl?.textContent) return;
+      const { tokens, heads } = JSON.parse(dataEl.textContent) as AttentionPayload;
+
+      let activeHead: AttentionHead = heads[0];
+      let activeTokenIdx = activeHead.defaultTokenIndex;
+      let scaleMultiplier = 1.0;
+
+      const descEl = root.querySelector<HTMLElement>('[data-role="head-description"]');
+      const slider = root.querySelector<HTMLInputElement>('[data-testid="attention-scale-slider"]');
+      const divisorEl = root.querySelector<HTMLElement>('[data-role="divisor-value"]');
+      const entropyEl = root.querySelector<HTMLElement>('[data-testid="attention-entropy"]');
+      const arcsSvg = root.querySelector<SVGSVGElement>('[data-role="attention-arcs"]');
+      const activeTokenEl = root.querySelector<HTMLElement>('[data-testid="attention-active-token"]');
+      const topKeyEl = root.querySelector<HTMLElement>('[data-testid="attention-top-key"]');
+      const topKeyProbEl = root.querySelector<HTMLElement>('[data-role="top-key-prob"]');
+      const barsEl = root.querySelector<HTMLElement>('[data-role="top-bars"]');
+      const headBtns = root.querySelectorAll<HTMLButtonElement>('[data-head-id]');
+      const tokenBtns = root.querySelectorAll<HTMLButtonElement>('[data-token-index]');
+
+      function render() {
+        const matrix = scaledDotProductAttention(
+          activeHead.queries,
+          activeHead.keys,
+          activeHead.dk,
+          scaleMultiplier,
+        );
+        const weights = matrix[activeTokenIdx] ?? [];
+        const entropy = computeEntropy(weights);
+        const divisor = Math.sqrt(activeHead.dk) * scaleMultiplier;
+
+        if (descEl) descEl.textContent = activeHead.description;
+        if (divisorEl) divisorEl.textContent = divisor.toFixed(2);
+        if (entropyEl) entropyEl.textContent = entropy.toFixed(2);
+        if (activeTokenEl) activeTokenEl.textContent = `"${tokens[activeTokenIdx]}"`;
+
+        // Update head buttons
+        headBtns.forEach((btn) => {
+          const isSelected = btn.dataset.headId === activeHead.id;
+          btn.setAttribute('aria-selected', String(isSelected));
+          btn.style.backgroundColor = isSelected ? 'var(--accent)' : 'var(--bg-subtle)';
+          btn.style.borderColor = isSelected ? 'var(--accent)' : 'var(--border-hairline)';
+          btn.style.color = isSelected ? '#ffffff' : 'var(--text-secondary)';
+        });
+
+        // Rank attended tokens
+        const ranked = weights
+          .map((prob, index) => ({ token: tokens[index], prob, index }))
+          .sort((a, b) => b.prob - a.prob);
+
+        const top = ranked[0];
+        if (topKeyEl && top) topKeyEl.textContent = top.token;
+        if (topKeyProbEl && top) topKeyProbEl.textContent = top.prob.toFixed(2);
+
+        // Update token buttons
+        tokenBtns.forEach((btn) => {
+          const idx = Number(btn.dataset.tokenIndex);
+          const prob = weights[idx] ?? 0;
+          const isSelected = idx === activeTokenIdx;
+          btn.setAttribute('aria-pressed', String(isSelected));
+          const weightSpan = btn.querySelector<HTMLElement>('[data-role="token-weight"]');
+          if (weightSpan) weightSpan.textContent = prob.toFixed(2);
+
+          if (isSelected) {
+            btn.style.borderColor = 'var(--accent)';
+            btn.style.backgroundColor = 'var(--accent)';
+            btn.style.color = '#ffffff';
+            if (weightSpan) weightSpan.style.color = 'rgba(255,255,255,0.88)';
+          } else {
+            const alpha = Math.min(0.6, prob * 0.9);
+            btn.style.borderColor = prob > 0.18 ? 'var(--accent)' : 'var(--border-hairline)';
+            btn.style.backgroundColor = `color-mix(in srgb, var(--accent) ${Math.round(alpha * 100)}%, var(--bg-surface))`;
+            btn.style.color = 'var(--text-primary)';
+            if (weightSpan) weightSpan.style.color = 'var(--text-secondary)';
+          }
+        });
+
+        // Render SVG attention arcs
+        if (arcsSvg) {
+          const svgWidth = 880;
+          const baseY = 104;
+          const step = svgWidth / tokens.length;
+          const x1 = step * activeTokenIdx + step / 2;
+
+          arcsSvg.innerHTML = weights
+            .map((prob, idx) => {
+              if (prob < 0.015) return '';
+              const x2 = step * idx + step / 2;
+              if (idx === activeTokenIdx) {
+                return `<circle cx="${x1}" cy="${baseY - 10}" r="${6 + prob * 10}" fill="none" stroke="var(--accent)" stroke-opacity="${Math.max(0.2, prob).toFixed(2)}" stroke-width="${(1.2 + prob * 3).toFixed(2)}" />`;
+              }
+              const dist = Math.abs(x2 - x1);
+              const arcHeight = Math.min(92, 18 + dist * 0.18);
+              const cx = (x1 + x2) / 2;
+              const cy = baseY - arcHeight;
+              return `<path d="M ${x1.toFixed(1)} ${baseY} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${baseY}" fill="none" stroke="var(--accent)" stroke-opacity="${Math.max(0.14, Math.min(0.95, prob * 1.6)).toFixed(2)}" stroke-width="${(1 + prob * 5).toFixed(2)}" stroke-linecap="round" />`;
+            })
+            .join('');
+        }
+
+        // Render top 4 probability bars
+        if (barsEl) {
+          barsEl.innerHTML = ranked
+            .slice(0, 4)
+            .map(
+              (item) => `
+              <div class="flex items-center gap-2 text-xs">
+                <span class="w-16 shrink-0 truncate font-medium" style="color: var(--text-primary);">${item.token}</span>
+                <div class="h-2 flex-1 overflow-hidden rounded-full" style="background-color: var(--bg-subtle);">
+                  <div class="h-full rounded-full transition-all duration-150" style="width: ${Math.max(2, item.prob * 100).toFixed(1)}%; background-color: var(--accent);"></div>
+                </div>
+                <span class="font-mono-meta w-10 shrink-0 text-right text-[11px]" style="color: var(--text-secondary);">${item.prob.toFixed(2)}</span>
+              </div>`,
+            )
+            .join('');
+        }
+      }
+
+      headBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const found = heads.find((h) => h.id === btn.dataset.headId);
+          if (found) {
+            activeHead = found;
+            activeTokenIdx = found.defaultTokenIndex;
+            render();
+          }
+        });
+      });
+
+      tokenBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTokenIdx = Number(btn.dataset.tokenIndex);
+          render();
+        });
+      });
+
+      slider?.addEventListener('input', () => {
+        scaleMultiplier = Number(slider.value);
+        render();
+      });
+
+      render();
+    });
+  }
+
+  initAttentionExplorers();
+  document.addEventListener('astro:page-load', initAttentionExplorers);
+</script>

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Added Astro 5 MDX content collections (`src/content.config.ts`), writing helpers (`src/lib/writing.ts`), scaled dot-product attention math (`src/lib/attention.ts`), editorial MDX components (`Callout`, `PaperMeta`, `Figure`, interactive `AttentionExplorer`), `/writing`, `/writing/[...slug]`, `/rss.xml`, 3 flagship entries (`attention-is-all-you-need`, `building-a-public-engineering-notebook`, `writing-in-public-as-a-systems-multiplier`), CLI scaffolder (`scripts/new-entry.mjs`), and unit tests (Issue #3).
 - Bootstrapped `agent-sdlc-brain` governance (`knowledge/`, root `GEMINI.md`, `.githooks/pre-commit`, `.githooks/commit-msg`, `.github/workflows/pr-policy.yml`, canonical PR/Issue templates) (Issue #8).
 - Added Editorial Research Notebook design system (`src/styles/global.css`), Paper (light) & Obsidian Ink (dark) themes with zero-FOUC persistence, `BaseLayout.astro`, `Header.astro`, `Footer.astro`, `404.astro`, `public/favicon.svg`, `src/lib/format.ts`, and unit tests (Issue #2 / PR #7).
 - Bootstrapped repository with Astro 5 (`^5.18.2`), MDX, Tailwind CSS v4, KaTeX, ESLint, TypeScript, and Vitest (Issue #1 / PR #6).

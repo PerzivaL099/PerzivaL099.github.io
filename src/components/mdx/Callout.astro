@@ -1,0 +1,48 @@
+---
+interface Props {
+  type?: 'note' | 'insight' | 'math' | 'warning';
+  title?: string;
+}
+
+const { type = 'note', title } = Astro.props;
+
+const STYLES = {
+  note: {
+    defaultTitle: 'Note',
+    accent: 'var(--accent)',
+    bg: 'var(--accent-soft)',
+  },
+  insight: {
+    defaultTitle: 'Key Insight',
+    accent: 'var(--accent-emerald)',
+    bg: 'var(--accent-emerald-soft)',
+  },
+  math: {
+    defaultTitle: 'Intuition & Math',
+    accent: 'var(--accent)',
+    bg: 'var(--bg-subtle)',
+  },
+  warning: {
+    defaultTitle: 'Watch Out',
+    accent: 'var(--accent-amber)',
+    bg: 'var(--accent-amber-soft)',
+  },
+} as const;
+
+const style = STYLES[type];
+---
+
+<aside
+  class="my-6 rounded-r-lg border-l-3 px-4 py-3.5 text-[0.96rem] leading-relaxed"
+  style={`border-left-color: ${style.accent}; background-color: ${style.bg}; color: var(--text-primary);`}
+>
+  <p
+    class="font-mono-meta mb-1 text-[11px] font-medium uppercase tracking-wider"
+    style={`color: ${style.accent};`}
+  >
+    {title ?? style.defaultTitle}
+  </p>
+  <div class="[&>p]:m-0 [&>p+p]:mt-2">
+    <slot />
+  </div>
+</aside>

@@ -1,0 +1,55 @@
+---
+title: "Building a Public Engineering Notebook with Astro 5 & GitHub Actions"
+subtitle: "Why I built PerzivaL099.github.io as a static, type-checked research notebook governed by automated SDLC gates."
+description: "Architecture record and build-in-public log for PerzivaL099.github.io: Astro 5 Content Layer, KaTeX math, resilient GitHub API sync, zero-FOUC theming, and agent-sdlc-brain automation."
+category: "project-log"
+publishedAt: 2026-12-29
+tags:
+  - astro
+  - architecture
+  - sdlc
+  - github-pages
+  - build-in-public
+featured: true
+draft: false
+githubRepo: "PerzivaL099.github.io"
+---
+
+import Callout from '../../components/mdx/Callout.astro';
+
+I wanted one durable home on the web that unified three things that usually live in disconnected silos:
+
+1. **Study notes** on foundational CS and AI papers—with real equations, diagrams, and interactive embeds.
+2. **Project logs** tied directly to the repositories I am shipping on GitHub.
+3. **A living portfolio** that stays accurate without me manually updating star counts or descriptions every month.
+
+## Architectural Decisions (ADR-0001)
+
+Instead of standing up a database, CMS, or client-heavy SPA, this site ships as **pure static HTML/CSS** built by **Astro 5** and hosted on **GitHub Pages**.
+
+- **Zero backend maintenance:** Builds run on GitHub Actions and publish directly to `https://perzival099.github.io/`.
+- **Typed authoring with Zod:** Every `.mdx` entry in `src/content/writing/` is validated at build time via Astro 5's Content Layer (`glob()` loader + Zod schema). Broken dates, missing tags, or invalid paper URLs fail CI before merging.
+- **First-class math & code:** `remark-math`, `rehype-katex`, and dual-theme Shiki syntax highlighting compile at build time—zero client-side math parser overhead.
+- **Resilient GitHub sync:** A build-time module fetches profile and repository metadata from the GitHub REST API with a 6-second timeout, validates responses with Zod, and falls back to a checked-in snapshot (`src/data/github-fallback.json`) if offline or rate-limited.
+
+<Callout type="insight" title="Why Static + Scheduled Rebuilds?">
+A daily scheduled GitHub Actions workflow refreshes repository metadata without exposing tokens to the browser or making visitors wait on third-party API latency.
+</Callout>
+
+## One-Command Authoring Workflow
+
+Friction kills writing habits. Creating a new note, log, or essay is a single command:
+
+```bash
+npm run new:entry -- --type paper-notes --title "FlashAttention Notes" --tags "gpu,attention"
+```
+
+The CLI scaffolder (`scripts/new-entry.mjs`) derives a URL-safe slug, populates valid Zod-compliant frontmatter, and prints the file path ready to edit.
+
+## Automated SDLC Guardrails
+
+Every change to this repository goes through the `agent-sdlc-brain` lifecycle:
+
+- **Local Git hooks (`.githooks/`):** Block direct commits to `main`, block accidental `.env` commits, and enforce Conventional Commit messages.
+- **CI & PR policy gates:** Every PR runs ESLint, `astro check`, Vitest unit tests, production `astro build`, and PR policy validation (Conventional Commit title + linked `Closes #N` issue).
+- **Playwright E2E checks:** Verify route integrity, theme persistence, search filters, KaTeX rendering, interactive widgets, and responsive layout before deployment.

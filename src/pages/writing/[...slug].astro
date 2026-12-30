@@ -1,0 +1,183 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TableOfContents from '../../components/TableOfContents.astro';
+import PaperMeta from '../../components/mdx/PaperMeta.astro';
+import { CATEGORY_META, estimateReadingTime, formatDate, formatIsoDate } from '../../lib/format';
+import { sortEntriesByDate } from '../../lib/writing';
+
+export async function getStaticPaths() {
+  const entries = sortEntriesByDate(await getCollection('writing', ({ data }) => !data.draft));
+  return entries.map((entry, idx) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      prev: entries[idx + 1] ?? null,
+      next: entries[idx - 1] ?? null,
+    },
+  }));
+}
+
+const { entry, prev, next } = Astro.props;
+const { Content, headings } = await render(entry);
+const meta = CATEGORY_META[entry.data.category];
+const readingMinutes = estimateReadingTime(entry.body ?? '');
+---
+
+<BaseLayout
+  title={entry.data.title}
+  description={entry.data.description}
+  ogType="article"
+  publishedAt={entry.data.publishedAt}
+>
+  <article>
+    <a
+      href="/writing"
+      class="font-mono-meta inline-flex items-center gap-1.5 text-xs transition-colors hover:underline"
+      style="color: var(--text-tertiary);"
+    >
+      ← Back to Writing
+    </a>
+
+    <header class="mt-6 max-w-3xl border-b pb-8" style="border-color: var(--border-hairline);">
+      <div class="flex flex-wrap items-center gap-2.5 text-xs">
+        <span class={`rounded-full px-2.5 py-0.5 font-medium ${meta.badgeClass}`}>
+          {meta.label}
+        </span>
+        <time datetime={formatIsoDate(entry.data.publishedAt)} class="font-mono-meta" style="color: var(--text-tertiary);">
+          {formatDate(entry.data.publishedAt)}
+        </time>
+        <span style="color: var(--text-tertiary);" aria-hidden="true">·</span>
+        <span class="font-mono-meta" style="color: var(--text-tertiary);">
+          {readingMinutes} min read
+        </span>
+        {entry.data.githubRepo && (
+          <a
+            href={`https://github.com/PerzivaL099/${entry.data.githubRepo}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-mono-meta inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 transition-colors hover:underline"
+            style="border-color: var(--border-hairline); color: var(--text-secondary); background-color: var(--bg-subtle);"
+          >
+            github/{entry.data.githubRepo} ↗
+          </a>
+        )}
+      </div>
+
+      <h1
+        class="font-editorial mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-5xl"
+        style="color: var(--text-primary);"
+      >
+        {entry.data.title}
+      </h1>
+
+      {entry.data.subtitle && (
+        <p class="mt-3 text-lg leading-relaxed" style="color: var(--text-secondary);">
+          {entry.data.subtitle}
+        </p>
+      )}
+
+      <div class="mt-5 flex flex-wrap gap-1.5">
+        {entry.data.tags.map((tag) => (
+          <a
+            href={`/writing?tag=${encodeURIComponent(tag.toLowerCase())}`}
+            class="font-mono-meta rounded border px-2 py-0.5 text-[11px] transition-colors hover:underline"
+            style="border-color: var(--border-hairline); color: var(--text-tertiary); background-color: var(--bg-subtle);"
+          >
+            #{tag}
+          </a>
+        ))}
+      </div>
+    </header>
+
+    <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_220px]">
+      <div class="min-w-0">
+        {entry.data.paper && (
+          <div class="max-w-[68ch]">
+            <PaperMeta
+              title={entry.data.paper.title}
+              authors={entry.data.paper.authors}
+              year={entry.data.paper.year}
+              venue={entry.data.paper.venue}
+              url={entry.data.paper.url}
+              takeaway={entry.data.description}
+            />
+          </div>
+        )}
+
+        <div class="prose-notebook">
+          <Content />
+        </div>
+
+        {(prev || next) && (
+          <nav
+            aria-label="Entry navigation"
+            class="mt-14 grid max-w-[68ch] gap-4 border-t pt-8 sm:grid-cols-2"
+            style="border-color: var(--border-hairline);"
+          >
+            {prev ? (
+              <a
+                href={`/writing/${prev.id}`}
+                class="surface-card group flex flex-col rounded-xl p-4"
+              >
+                <span class="font-mono-meta text-[11px] uppercase tracking-wider" style="color: var(--text-tertiary);">
+                  ← Previous
+                </span>
+                <span class="font-editorial mt-1 text-lg font-semibold leading-snug group-hover:underline" style="color: var(--text-primary);">
+                  {prev.data.title}
+                </span>
+              </a>
+            ) : (
+              <div></div>
+            )}
+
+            {next && (
+              <a
+                href={`/writing/${next.id}`}
+                class="surface-card group flex flex-col rounded-xl p-4 sm:text-right"
+              >
+                <span class="font-mono-meta text-[11px] uppercase tracking-wider" style="color: var(--text-tertiary);">
+                  Next →
+                </span>
+                <span class="font-editorial mt-1 text-lg font-semibold leading-snug group-hover:underline" style="color: var(--text-primary);">
+                  {next.data.title}
+                </span>
+              </a>
+            )}
+          </nav>
+        )}
+      </div>
+
+      <TableOfContents headings={headings} />
+    </div>
+  </article>
+</BaseLayout>
+
+<script>
+  function attachCodeCopyButtons() {
+    const blocks = document.querySelectorAll<HTMLPreElement>('.prose-notebook pre.astro-code');
+    blocks.forEach((pre) => {
+      if (pre.querySelector('.code-copy-btn')) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'code-copy-btn';
+      btn.textContent = 'Copy';
+      btn.setAttribute('aria-label', 'Copy code snippet');
+      btn.addEventListener('click', async () => {
+        const code = pre.querySelector('code')?.innerText ?? pre.innerText;
+        try {
+          await navigator.clipboard.writeText(code);
+          btn.textContent = 'Copied';
+          setTimeout(() => {
+            btn.textContent = 'Copy';
+          }, 1600);
+        } catch {
+          btn.textContent = 'Failed';
+        }
+      });
+      pre.appendChild(btn);
+    });
+  }
+
+  attachCodeCopyButtons();
+</script>
