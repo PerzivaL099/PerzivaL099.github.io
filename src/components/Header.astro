@@ -17,23 +17,23 @@ function isActive(href: string): boolean {
   class="sticky top-0 z-40 w-full border-b backdrop-blur-md"
   style="background-color: var(--bg-header); border-color: var(--border-hairline);"
 >
-  <div class="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-5 sm:px-6">
+  <div class="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6">
     <a
       href="/"
-      class="font-editorial shrink-0 text-lg font-semibold tracking-tight transition-opacity hover:opacity-80 sm:text-xl"
+      class="font-editorial shrink-0 text-base font-semibold tracking-tight transition-opacity hover:opacity-80 sm:text-xl"
       style="color: var(--text-primary);"
     >
       Mario Estrada
     </a>
 
-    <nav aria-label="Primary navigation" class="flex items-center gap-1 sm:gap-2">
+    <nav aria-label="Primary navigation" class="flex items-center gap-0.5 sm:gap-2">
       {navLinks.map((link) => {
         const active = isActive(link.href);
         return (
           <a
             href={link.href}
             aria-current={active ? 'page' : undefined}
-            class="rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors sm:px-3"
+            class="rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors sm:px-3 sm:text-sm"
             style={
               active
                 ? 'color: var(--text-primary); background-color: var(--bg-subtle);'
@@ -52,7 +52,7 @@ function isActive(href: string): boolean {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="GitHub profile (PerzivaL099)"
-        class="inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors hover:opacity-80"
+        class="hidden h-9 w-9 items-center justify-center rounded-md transition-colors hover:opacity-80 sm:inline-flex"
         style="color: var(--text-secondary);"
       >
         <svg viewBox="0 0 24 24" fill="currentColor" class="h-4.5 w-4.5" aria-hidden="true">

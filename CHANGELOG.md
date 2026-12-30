@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-29
+
 ### Added
+- Added Playwright E2E test suite (`playwright.config.ts`, `tests/e2e/site.spec.ts`) covering routes, theme persistence, search/filtering, KaTeX math, SVG diagrams, interactive `<AttentionExplorer />`, responsive overflow checks, and opt-in screenshots; finalized `README.md` for `v1.0.0` (Issue #5).
 - Added build-time GitHub REST API sync (`src/lib/github.ts`) with Zod validation, 6-second timeout, and resilient offline/rate-limit fallback (`src/data/github-fallback.json`), curated showcase metadata (`src/data/featured-projects.ts`), `ProjectCard.astro`, updated home page (`/`), filterable `/projects` directory, `/about` page, and unit tests (`tests/unit/github.test.ts`) (Issue #4).
 - Added Astro 5 MDX content collections (`src/content.config.ts`), writing helpers (`src/lib/writing.ts`), scaled dot-product attention math (`src/lib/attention.ts`), editorial MDX components (`Callout`, `PaperMeta`, `Figure`, interactive `AttentionExplorer`), `/writing`, `/writing/[...slug]`, `/rss.xml`, 3 flagship entries (`attention-is-all-you-need`, `building-a-public-engineering-notebook`, `writing-in-public-as-a-systems-multiplier`), CLI scaffolder (`scripts/new-entry.mjs`), and unit tests (Issue #3).
 - Bootstrapped `agent-sdlc-brain` governance (`knowledge/`, root `GEMINI.md`, `.githooks/pre-commit`, `.githooks/commit-msg`, `.github/workflows/pr-policy.yml`, canonical PR/Issue templates) (Issue #8).
