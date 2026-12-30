@@ -1,0 +1,30 @@
+---
+interface Props {
+  caption: string;
+  label?: string;
+  credit?: string;
+}
+
+const { caption, label, credit } = Astro.props;
+---
+
+<figure
+  class="not-prose my-8 overflow-hidden rounded-xl border"
+  style="background-color: var(--bg-surface); border-color: var(--border-hairline);"
+>
+  <div class="flex justify-center overflow-x-auto p-5 sm:p-6">
+    <slot />
+  </div>
+  <figcaption
+    class="border-t px-4 py-3 text-xs leading-relaxed sm:px-5"
+    style="border-color: var(--border-hairline); background-color: var(--bg-subtle); color: var(--text-secondary);"
+  >
+    {label && (
+      <strong class="font-mono-meta mr-1.5 uppercase tracking-wider" style="color: var(--text-primary);">
+        {label}:
+      </strong>
+    )}
+    {caption}
+    {credit && <span class="ml-1" style="color: var(--text-tertiary);">({credit})</span>}
+  </figcaption>
+</figure>

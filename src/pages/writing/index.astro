@@ -1,0 +1,233 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EntryCard from '../../components/EntryCard.astro';
+import { CATEGORY_META, estimateReadingTime } from '../../lib/format';
+import { getUniqueTags, sortEntriesByDate } from '../../lib/writing';
+
+const rawEntries = await getCollection('writing', ({ data }) => !data.draft);
+const entries = sortEntriesByDate(rawEntries);
+const tags = getUniqueTags(entries);
+
+const categories = [
+  { key: 'all', label: 'All Entries' },
+  { key: 'paper-notes', label: CATEGORY_META['paper-notes'].label },
+  { key: 'project-log', label: CATEGORY_META['project-log'].label },
+  { key: 'thoughts', label: CATEGORY_META.thoughts.label },
+];
+---
+
+<BaseLayout
+  title="Writing"
+  description="Paper notes, build-in-public project logs, and essays on software engineering and machine learning."
+>
+  <header class="max-w-2xl">
+    <p class="font-mono-meta text-xs uppercase tracking-widest" style="color: var(--accent);">
+      Research Notebook &amp; Log
+    </p>
+    <h1 class="font-editorial mt-2 text-4xl font-semibold tracking-tight sm:text-5xl" style="color: var(--text-primary);">
+      Writing
+    </h1>
+    <p class="mt-3 text-base leading-relaxed" style="color: var(--text-secondary);">
+      Public study notes on foundational papers, engineering logs tied to my GitHub repositories,
+      and essays on building reliable software systems.
+    </p>
+  </header>
+
+  <!-- Search & Filters -->
+  <section class="mt-8 space-y-4 border-b pb-6" style="border-color: var(--border-hairline);">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="relative w-full sm:max-w-md">
+        <input
+          id="writing-search"
+          type="search"
+          placeholder="Search notes, papers, or tags... ( / )"
+          autocomplete="off"
+          class="w-full rounded-lg border px-3.5 py-2 text-sm transition-colors focus:outline-none"
+          style="background-color: var(--bg-surface); border-color: var(--border-hairline); color: var(--text-primary);"
+        />
+      </div>
+
+      <p class="font-mono-meta text-xs" style="color: var(--text-tertiary);">
+        Showing <strong data-testid="writing-count" style="color: var(--text-primary);">{entries.length}</strong> of {entries.length} entries
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter by category">
+      {categories.map((cat, idx) => (
+        <button
+          type="button"
+          role="tab"
+          data-filter-category={cat.key}
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          class="cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors"
+          style={
+            idx === 0
+              ? 'background-color: var(--text-primary); border-color: var(--text-primary); color: var(--bg-canvas);'
+              : 'background-color: var(--bg-surface); border-color: var(--border-hairline); color: var(--text-secondary);'
+          }
+        >
+          {cat.label}
+        </button>
+      ))}
+    </div>
+
+    {tags.length > 0 && (
+      <div class="flex flex-wrap items-center gap-1.5 pt-1" aria-label="Filter by tag">
+        <span class="font-mono-meta mr-1 text-[11px] uppercase tracking-wider" style="color: var(--text-tertiary);">
+          Tags:
+        </span>
+        {tags.map((tag) => (
+          <button
+            type="button"
+            data-filter-tag={tag}
+            aria-pressed="false"
+            class="font-mono-meta cursor-pointer rounded border px-2 py-0.5 text-[11px] transition-colors"
+            style="border-color: var(--border-hairline); color: var(--text-secondary); background-color: var(--bg-subtle);"
+          >
+            #{tag}
+          </button>
+        ))}
+      </div>
+    )}
+  </section>
+
+  <!-- Entries Grid -->
+  <section class="mt-8">
+    <div class="grid gap-5 md:grid-cols-2" data-writing-grid>
+      {entries.map((entry) => (
+        <EntryCard
+          id={entry.id}
+          title={entry.data.title}
+          description={entry.data.description}
+          category={entry.data.category}
+          publishedAt={entry.data.publishedAt}
+          tags={entry.data.tags}
+          readingMinutes={estimateReadingTime(entry.body ?? '')}
+          featured={entry.data.featured}
+        />
+      ))}
+    </div>
+
+    <div
+      data-writing-empty
+      class="surface-card mt-8 hidden rounded-xl p-10 text-center"
+    >
+      <p class="font-editorial text-xl font-semibold" style="color: var(--text-primary);">
+        No matching entries
+      </p>
+      <p class="mt-2 text-sm" style="color: var(--text-secondary);">
+        Try clearing your search query or switching back to all categories.
+      </p>
+      <button
+        type="button"
+        data-reset-filters
+        class="mt-4 cursor-pointer rounded-lg border px-4 py-1.5 text-xs font-medium"
+        style="border-color: var(--border-strong); color: var(--text-primary);"
+      >
+        Reset filters
+      </button>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  function initWritingFilters() {
+    const searchInput = document.getElementById('writing-search') as HTMLInputElement | null;
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-entry-card]'));
+    const categoryBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-category]'));
+    const tagBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-tag]'));
+    const countEl = document.querySelector<HTMLElement>('[data-testid="writing-count"]');
+    const emptyEl = document.querySelector<HTMLElement>('[data-writing-empty]');
+    const resetBtn = document.querySelector<HTMLButtonElement>('[data-reset-filters]');
+
+    if (!cards.length) return;
+
+    const params = new URLSearchParams(window.location.search);
+    let activeCategory = params.get('category') || 'all';
+    let activeTag = (params.get('tag') || '').toLowerCase();
+    let query = params.get('q') || '';
+    if (searchInput) searchInput.value = query;
+
+    function syncUrl() {
+      const next = new URLSearchParams();
+      if (activeCategory && activeCategory !== 'all') next.set('category', activeCategory);
+      if (activeTag) next.set('tag', activeTag);
+      if (query.trim()) next.set('q', query.trim());
+      const qs = next.toString();
+      const target = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+      window.history.replaceState({}, '', target);
+    }
+
+    function applyFilters() {
+      const normalizedQuery = query.trim().toLowerCase();
+      let visible = 0;
+
+      cards.forEach((card) => {
+        const cardCat = card.dataset.category ?? '';
+        const cardTags = (card.dataset.tags ?? '').split(',').filter(Boolean);
+        const cardSearch = card.dataset.search ?? '';
+
+        const matchCat = activeCategory === 'all' || cardCat === activeCategory;
+        const matchTag = !activeTag || cardTags.includes(activeTag);
+        const matchQuery = !normalizedQuery || cardSearch.includes(normalizedQuery);
+
+        const show = matchCat && matchTag && matchQuery;
+        card.classList.toggle('hidden', !show);
+        if (show) visible += 1;
+      });
+
+      categoryBtns.forEach((btn) => {
+        const selected = btn.dataset.filterCategory === activeCategory;
+        btn.setAttribute('aria-selected', String(selected));
+        btn.style.backgroundColor = selected ? 'var(--text-primary)' : 'var(--bg-surface)';
+        btn.style.borderColor = selected ? 'var(--text-primary)' : 'var(--border-hairline)';
+        btn.style.color = selected ? 'var(--bg-canvas)' : 'var(--text-secondary)';
+      });
+
+      tagBtns.forEach((btn) => {
+        const selected = btn.dataset.filterTag === activeTag;
+        btn.setAttribute('aria-pressed', String(selected));
+        btn.style.backgroundColor = selected ? 'var(--accent-soft)' : 'var(--bg-subtle)';
+        btn.style.borderColor = selected ? 'var(--accent)' : 'var(--border-hairline)';
+        btn.style.color = selected ? 'var(--accent)' : 'var(--text-secondary)';
+      });
+
+      if (countEl) countEl.textContent = String(visible);
+      if (emptyEl) emptyEl.classList.toggle('hidden', visible > 0);
+      syncUrl();
+    }
+
+    categoryBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.filterCategory ?? 'all';
+        applyFilters();
+      });
+    });
+
+    tagBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tag = btn.dataset.filterTag ?? '';
+        activeTag = activeTag === tag ? '' : tag;
+        applyFilters();
+      });
+    });
+
+    searchInput?.addEventListener('input', () => {
+      query = searchInput.value;
+      applyFilters();
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      activeCategory = 'all';
+      activeTag = '';
+      query = '';
+      if (searchInput) searchInput.value = '';
+      applyFilters();
+    });
+
+    applyFilters();
+  }
+
+  initWritingFilters();
+</script>

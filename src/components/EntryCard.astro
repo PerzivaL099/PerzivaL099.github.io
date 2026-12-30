@@ -1,0 +1,83 @@
+---
+import { CATEGORY_META, formatDate, formatIsoDate, type WritingCategory } from '../lib/format';
+
+interface Props {
+  id: string;
+  title: string;
+  description: string;
+  category: WritingCategory;
+  publishedAt: Date;
+  tags: string[];
+  readingMinutes: number;
+  featured?: boolean;
+}
+
+const {
+  id,
+  title,
+  description,
+  category,
+  publishedAt,
+  tags,
+  readingMinutes,
+  featured = false,
+} = Astro.props;
+
+const meta = CATEGORY_META[category];
+---
+
+<article
+  class="surface-card group relative flex flex-col justify-between rounded-xl p-5"
+  data-entry-card
+  data-category={category}
+  data-tags={tags.map((t) => t.toLowerCase()).join(',')}
+  data-search={`${title} ${description} ${category} ${tags.join(' ')}`.toLowerCase()}
+>
+  <div>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <span class={`rounded-full px-2.5 py-0.5 font-medium ${meta.badgeClass}`}>
+        {meta.shortLabel}
+      </span>
+      <time
+        datetime={formatIsoDate(publishedAt)}
+        class="font-mono-meta"
+        style="color: var(--text-tertiary);"
+      >
+        {formatDate(publishedAt)}
+      </time>
+      <span style="color: var(--text-tertiary);" aria-hidden="true">·</span>
+      <span class="font-mono-meta" style="color: var(--text-tertiary);">
+        {readingMinutes} min read
+      </span>
+      {featured && (
+        <span
+          class="font-mono-meta ml-auto rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider"
+          style="color: var(--accent-amber); background-color: var(--accent-amber-soft);"
+        >
+          Featured
+        </span>
+      )}
+    </div>
+
+    <h3 class="font-editorial mt-3 text-xl font-semibold leading-snug tracking-tight" style="color: var(--text-primary);">
+      <a href={`/writing/${id}`} class="after:absolute after:inset-0">
+        {title}
+      </a>
+    </h3>
+
+    <p class="mt-2 line-clamp-2 text-sm leading-relaxed" style="color: var(--text-secondary);">
+      {description}
+    </p>
+  </div>
+
+  <div class="mt-4 flex flex-wrap gap-1.5">
+    {tags.slice(0, 4).map((tag) => (
+      <span
+        class="font-mono-meta rounded border px-2 py-0.5 text-[11px]"
+        style="border-color: var(--border-hairline); color: var(--text-tertiary); background-color: var(--bg-subtle);"
+      >
+        #{tag}
+      </span>
+    ))}
+  </div>
+</article>

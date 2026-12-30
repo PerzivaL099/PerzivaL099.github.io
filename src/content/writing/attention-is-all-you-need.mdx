@@ -1,0 +1,211 @@
+---
+title: "Attention Is All You Need: A Systems Engineer's Walkthrough"
+subtitle: "From the RNN sequential bottleneck to scaled dot-product attention, multi-head subspaces, and the modern LLM stack."
+description: "First-principles breakdown of Vaswani et al. (NeurIPS 2017) with KaTeX derivations, a variance proof for the 1/sqrt(d_k) scale factor, an interactive Self-Attention Explorer, and architectural evolution notes."
+category: "paper-notes"
+publishedAt: 2026-12-29
+tags:
+  - transformers
+  - deep-learning
+  - attention
+  - llm
+  - systems
+featured: true
+draft: false
+paper:
+  title: "Attention Is All You Need"
+  authors: "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Lukasz Kaiser, Illia Polosukhin"
+  year: 2017
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/1706.03762"
+---
+
+import Callout from '../../components/mdx/Callout.astro';
+import Figure from '../../components/mdx/Figure.astro';
+import AttentionExplorer from '../../components/mdx/AttentionExplorer.astro';
+
+It is tempting to read *Attention Is All You Need* purely as a machine learning paper about machine translation. Read it instead as a **systems and hardware utilization paper**, and the entire design snaps into focus.
+
+Before 2017, sequence-to-sequence models relied on recurrent networks (RNNs, LSTMs, GRUs). Their fundamental bottleneck was not expressiveness—it was **data dependency**. Computing hidden state $h_t$ requires $h_{t-1}$, forcing $O(n)$ sequential steps for a sequence of length $n$. GPUs are massively parallel matrix-multiplication engines; sequential recurrence starves them and prevents scaling pre-training to web-scale corpora.
+
+<Callout type="insight" title="Core Architectural Bet">
+By replacing recurrence and convolution with **self-attention**, every token communicates with every other token in a single parallelizable matrix multiply. Sequential operations drop from $O(n)$ to $O(1)$, and maximum signal path length between any two positions drops from $O(n)$ to $O(1)$.
+</Callout>
+
+## 1. Scaled Dot-Product Attention
+
+Given query matrix $Q \in \mathbb{R}^{n \times d_k}$, key matrix $K \in \mathbb{R}^{m \times d_k}$, and value matrix $V \in \mathbb{R}^{m \times d_v}$, attention computes a weighted sum of values where compatibility is measured by the dot product between each query and key:
+
+$$
+\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}}\right) V
+$$
+
+Every row of $\text{softmax}(\cdot)$ is a probability distribution over keys. For a single query position $i$, the output is simply a soft dictionary lookup over all value vectors $v_j$.
+
+### Why divide by $\sqrt{d_k}$? (Variance Proof)
+
+Assume the components of a query vector $q$ and a key vector $k$ are independent random variables with mean $0$ and variance $1$:
+
+$$
+q_r, k_r \sim \mathcal{N}(0, 1), \quad r = 1, \dots, d_k
+$$
+
+Their dot product is the sum of $d_k$ independent products:
+
+$$
+q \cdot k = \sum_{r=1}^{d_k} q_r k_r
+$$
+
+Because $q_r$ and $k_r$ are independent with zero mean, $\mathbb{E}[q_r k_r] = 0$ and $\text{Var}(q_r k_r) = \text{Var}(q_r)\,\text{Var}(k_r) = 1$. By linearity of variance across independent terms:
+
+$$
+\mathbb{E}[q \cdot k] = 0, \qquad \text{Var}(q \cdot k) = \sum_{r=1}^{d_k} 1 = d_k
+$$
+
+As $d_k$ grows (for example $d_k = 64$ in the base Transformer), unscaled dot products have standard deviation $\sigma = \sqrt{64} = 8$. Extreme logits push the softmax function into nearly flat regions where the Jacobian approaches zero—causing **vanishing gradients** during backpropagation.
+
+Dividing by $\sqrt{d_k}$ restores unit variance regardless of head width:
+
+$$
+\text{Var}\!\left(\frac{q \cdot k}{\sqrt{d_k}}\right) = \frac{d_k}{(\sqrt{d_k})^2} = 1
+$$
+
+<Callout type="math" title="Try It Below">
+In the interactive widget below, drag the scaling divisor slider down to simulate **unscaled large dot products**. Notice how the probability mass collapses onto a single token and the Shannon entropy $H(p) = -\sum_i p_i \log_2 p_i$ drops sharply.
+</Callout>
+
+<AttentionExplorer />
+
+## 2. Multi-Head Attention
+
+A single attention distribution averages all relationships together. If a token needs to simultaneously track its **syntactic subject**, **pronoun antecedent**, and **local phrase position**, one set of softmax weights creates destructive interference.
+
+Multi-head attention solves this by projecting $Q, K, V$ into $h$ separate lower-dimensional subspaces ($h = 8$, $d_k = d_v = d_{\text{model}} / h = 64$ in the base model), running attention in parallel across all heads, and concatenating the results:
+
+$$
+\text{MultiHead}(Q, K, V) = \text{Concat}(\text{head}_1, \dots, \text{head}_h)\, W^O
+$$
+
+where each head is:
+
+$$
+\text{head}_i = \text{Attention}\!\left(Q W_i^Q,\; K W_i^K,\; V W_i^V\right)
+$$
+
+Because $d_k = d_{\text{model}} / h$, total FLOPs stay roughly comparable to single-head attention at full dimension while giving the model $h$ independent routing channels.
+
+## 3. Positional Encoding
+
+Self-attention is **permutation equivariant**: without positional information, it treats input sequences as unordered sets. The 2017 paper injects position directly into token embeddings using deterministic sinusoids of geometrically spaced wavelengths:
+
+$$
+PE_{(pos,\, 2i)} = \sin\!\left(\frac{pos}{10000^{2i / d_{\text{model}}}}\right), \qquad PE_{(pos,\, 2i+1)} = \cos\!\left(\frac{pos}{10000^{2i / d_{\text{model}}}}\right)
+$$
+
+A neat linear-algebra property motivates this choice: for any fixed offset $k$, $PE_{pos + k}$ can be expressed as a **linear transformation** (2D rotation matrix) of $PE_{pos}$, making it easy for attention projections to learn relative offsets.
+
+## 4. Transformer Block Architecture
+
+<Figure
+  label="Figure 1"
+  caption="High-level encoder-decoder architecture from Vaswani et al. (2017). Each sublayer wraps its transformation in a residual connection and layer normalization (Add & Norm)."
+>
+  <svg
+    viewBox="0 0 680 340"
+    width="680"
+    height="340"
+    role="img"
+    aria-label="Transformer encoder and decoder architecture diagram"
+    style={{ maxWidth: '100%', height: 'auto', fontFamily: 'var(--font-sans, Inter, sans-serif)' }}
+  >
+    <defs>
+      <marker id="tx-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-tertiary)" />
+      </marker>
+    </defs>
+
+    {/* Encoder Stack */}
+    <rect x="40" y="24" width="240" height="256" rx="14" fill="var(--bg-subtle)" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="5 4" />
+    <text x="58" y="46" font-size="11" font-weight="600" fill="var(--text-tertiary)" style={{ fontFamily: 'var(--font-mono, monospace)', letterSpacing: '0.08em' }}>ENCODER × N (N=6)</text>
+
+    <rect x="64" y="64" width="192" height="36" rx="8" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <text x="160" y="86" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-primary)">Add &amp; LayerNorm</text>
+
+    <rect x="64" y="112" width="192" height="38" rx="8" fill="var(--accent-emerald-soft)" stroke="var(--accent-emerald)" stroke-width="1.2" />
+    <text x="160" y="135" text-anchor="middle" font-size="12" font-weight="600" fill="var(--accent-emerald)">Position-wise FFN</text>
+
+    <rect x="64" y="170" width="192" height="36" rx="8" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <text x="160" y="192" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-primary)">Add &amp; LayerNorm</text>
+
+    <rect x="64" y="218" width="192" height="42" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2" />
+    <text x="160" y="243" text-anchor="middle" font-size="12" font-weight="600" fill="var(--accent)">Multi-Head Self-Attention</text>
+
+    {/* Decoder Stack */}
+    <rect x="380" y="24" width="260" height="256" rx="14" fill="var(--bg-subtle)" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="5 4" />
+    <text x="398" y="46" font-size="11" font-weight="600" fill="var(--text-tertiary)" style={{ fontFamily: 'var(--font-mono, monospace)', letterSpacing: '0.08em' }}>DECODER × N (N=6)</text>
+
+    <rect x="404" y="60" width="212" height="30" rx="7" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <text x="510" y="79" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--text-primary)">Add &amp; Norm</text>
+
+    <rect x="404" y="98" width="212" height="32" rx="7" fill="var(--accent-emerald-soft)" stroke="var(--accent-emerald)" stroke-width="1.2" />
+    <text x="510" y="118" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--accent-emerald)">Position-wise FFN</text>
+
+    <rect x="404" y="142" width="212" height="30" rx="7" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <text x="510" y="161" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--text-primary)">Add &amp; Norm</text>
+
+    <rect x="404" y="180" width="212" height="34" rx="7" fill="var(--accent-amber-soft)" stroke="var(--accent-amber)" stroke-width="1.2" />
+    <text x="510" y="201" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--accent-amber)">Cross-Attention (K, V from Enc)</text>
+
+    <rect x="404" y="226" width="212" height="36" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2" />
+    <text x="510" y="248" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--accent)">Masked Self-Attention</text>
+
+    {/* Arrows within Encoder */}
+    <line x1="160" y1="304" x2="160" y2="264" stroke="var(--text-tertiary)" stroke-width="1.5" marker-end="url(#tx-arrow)" />
+    <line x1="160" y1="218" x2="160" y2="209" stroke="var(--text-tertiary)" stroke-width="1.5" marker-end="url(#tx-arrow)" />
+    <line x1="160" y1="170" x2="160" y2="153" stroke="var(--text-tertiary)" stroke-width="1.5" marker-end="url(#tx-arrow)" />
+    <line x1="160" y1="112" x2="160" y2="103" stroke="var(--text-tertiary)" stroke-width="1.5" marker-end="url(#tx-arrow)" />
+
+    {/* Encoder -> Decoder Cross-Attention Bridge */}
+    <path d="M 256 82 L 330 82 L 330 197 L 400 197" fill="none" stroke="var(--accent-amber)" stroke-width="1.8" marker-end="url(#tx-arrow)" />
+    <text x="330" y="72" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--accent-amber)" style={{ fontFamily: 'var(--font-mono, monospace)' }}>K, V</text>
+
+    {/* Arrows within Decoder */}
+    <line x1="510" y1="304" x2="510" y2="266" stroke="var(--text-tertiary)" stroke-width="1.5" marker-end="url(#tx-arrow)" />
+    <line x1="510" y1="226" x2="510" y2="217" stroke="var(--text-tertiary)" stroke-width="1.5" marker-end="url(#tx-arrow)" />
+    <line x1="510" y1="180" x2="510" y2="175" stroke="var(--text-tertiary)" stroke-width="1.5" marker-end="url(#tx-arrow)" />
+    <line x1="510" y1="142" x2="510" y2="133" stroke="var(--text-tertiary)" stroke-width="1.5" marker-end="url(#tx-arrow)" />
+    <line x1="510" y1="98" x2="510" y2="93" stroke="var(--text-tertiary)" stroke-width="1.5" marker-end="url(#tx-arrow)" />
+
+    {/* Input / Output Labels */}
+    <text x="160" y="324" text-anchor="middle" font-size="12" font-weight="500" fill="var(--text-secondary)">Input Embeddings + PE</text>
+    <text x="510" y="324" text-anchor="middle" font-size="12" font-weight="500" fill="var(--text-secondary)">Shifted Output Embeddings + PE</text>
+  </svg>
+</Figure>
+
+In the decoder, **masked self-attention** adds $-\infty$ to upper-triangular positions ($j > i$) before the softmax so token $i$ cannot peek at future tokens during parallel teacher-forced training.
+
+## 5. Complexity Trade-offs (Paper Table 1)
+
+| Layer Type | Complexity per Layer | Sequential Operations | Max Path Length | Systems Trade-off |
+| :--- | :---: | :---: | :---: | :--- |
+| **Self-Attention** | $O(n^2 \cdot d)$ | **$O(1)$** | **$O(1)$** | Maximum GPU parallelism; memory scales quadratically in context length $n$ |
+| **Recurrent (RNN/LSTM)** | $O(n \cdot d^2)$ | $O(n)$ | $O(n)$ | Linear in $n$, but sequential dependency starves accelerators |
+| **Convolutional (kernel $k$)** | $O(k \cdot n \cdot d^2)$ | $O(1)$ | $O(\log_k(n))$ | Parallelizable, but long-range interactions require deep stacks |
+| **Self-Attention (restricted $r$)** | $O(r \cdot n \cdot d)$ | $O(1)$ | $O(n/r)$ | Sub-quadratic windowing at the cost of global single-hop reach |
+
+When sequence length $n$ is smaller than model dimension $d$ (common in 2017 translation benchmarks), self-attention is actually **faster per layer** than recurrence *and* fully parallelizable.
+
+## 6. How Modern Frontier LLMs Evolved Since 2017
+
+The core residual Transformer skeleton has proven remarkably durable. Most frontier models today are disciplined refinements of the 2017 block targeting **training stability** and **HBM memory bandwidth**:
+
+- **Decoder-only architecture:** Dropped the separate encoder and cross-attention for unified causal next-token prediction across code, text, and tool calls.
+- **Pre-RMSNorm instead of Post-LayerNorm:** Moving normalization *before* attention/FFN keeps the residual highway clean so gradients flow effortlessly at 100+ layers.
+- **RoPE (Rotary Positional Embeddings):** Replaced additive sinusoids by rotating $Q$ and $K$ directly in 2D subspaces so inner products depend cleanly on relative distance $(m - n)$.
+- **SwiGLU FFN:** Gated linear units in the feed-forward block improve quality per FLOP over the original ReLU two-layer MLP.
+- **GQA / MLA & KV Caching:** Sharing key/value projections across query heads shrinks the autoregressive KV cache dramatically during serving.
+- **FlashAttention:** IO-aware tiling keeps attention intermediates inside fast GPU SRAM instead of materializing the full $n \times n$ matrix in HBM.
+
+<Callout type="note" title="Mental Model for Software Engineers">
+Think of a Transformer forward pass as a **stateless, strongly parallel RPC fabric** over tokens. Every layer is one round of all-to-all message passing (attention) followed by an independent per-token compute step (FFN), and autoregressive decoding turns it into a memory-bandwidth-bound state machine backed by the KV cache.
+</Callout>

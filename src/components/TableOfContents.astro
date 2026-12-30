@@ -1,0 +1,72 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+const tocItems = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{tocItems.length > 0 && (
+  <aside class="hidden lg:block">
+    <nav
+      aria-label="Table of contents"
+      class="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto pl-4"
+      style="border-left: 1px solid var(--border-hairline);"
+    >
+      <p class="font-mono-meta mb-3 text-[11px] font-medium uppercase tracking-widest" style="color: var(--text-tertiary);">
+        On this page
+      </p>
+      <ul class="space-y-2 text-[13px] leading-snug">
+        {tocItems.map((item) => (
+          <li class={item.depth === 3 ? 'pl-3' : ''}>
+            <a
+              href={`#${item.slug}`}
+              data-toc-link={item.slug}
+              class="block transition-colors hover:opacity-100"
+              style="color: var(--text-tertiary);"
+            >
+              {item.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </aside>
+)}
+
+<script>
+  function initTocHighlight() {
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+    if (links.length === 0) return;
+
+    const headingEls = links
+      .map((link) => document.getElementById(link.dataset.tocLink ?? ''))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (headingEls.length === 0) return;
+
+    const setActive = (id: string) => {
+      links.forEach((link) => {
+        const active = link.dataset.tocLink === id;
+        link.style.color = active ? 'var(--accent)' : 'var(--text-tertiary)';
+        link.style.fontWeight = active ? '500' : '400';
+      });
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.find((entry) => entry.isIntersecting);
+        if (visible?.target.id) setActive(visible.target.id);
+      },
+      { rootMargin: '-80px 0px -65% 0px', threshold: 0 },
+    );
+
+    headingEls.forEach((el) => observer.observe(el));
+    setActive(headingEls[0].id);
+  }
+
+  initTocHighlight();
+</script>
